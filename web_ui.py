@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import base64
 import calendar
 import hashlib
 import re
 from datetime import date, datetime, timedelta, timezone
 from itertools import groupby
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from starlette.templating import Jinja2Templates
 
+import config
 from labels import DEFAULT_LABEL, LABELS
 
 ROOT = Path(__file__).resolve().parent
@@ -102,6 +104,25 @@ def _add_to_calendar_url(ev) -> str:
     if ev.meeting_link or ev.location:
         params["location"] = ev.meeting_link or ev.location
     return "https://calendar.google.com/calendar/render?" + urlencode(params)
+
+
+def subscribe_links(calendar_id: str | None = None) -> dict | None:
+    """Links that add the whole shared calendar to someone's own calendar app.
+
+    Subscribers see every event, past and future, and get new or changed events
+    automatically. The calendar must be public ("Make available to public" with
+    "See all event details") for people outside it to see the events.
+    """
+    cal_id = (calendar_id if calendar_id is not None else config.CALENDAR_ID or "").strip()
+    if not cal_id:
+        return None
+    cid = base64.b64encode(cal_id.encode("utf-8")).decode("ascii").rstrip("=")
+    ics_path = f"calendar.google.com/calendar/ical/{quote(cal_id, safe='')}/public/basic.ics"
+    return {
+        "google": f"https://calendar.google.com/calendar/u/0?cid={cid}",
+        "apple": f"webcal://{ics_path}",
+        "ics": f"https://{ics_path}",
+    }
 
 
 def _card(ev, now: datetime) -> dict:
@@ -283,6 +304,7 @@ def calendar_page(
             "quiet": quiet,
             "show_logout": show_logout,
             "timezone": timezone_name,
+            "subscribe": subscribe_links(),
             "return_to": _url(base, view=view, date=anchor.isoformat(), label=label_filter),
         },
         status_code=status_code,

@@ -276,6 +276,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .side-card + .side-card { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
 .side-heading { margin: 0 0 8px; font-size: .95rem; font-weight: 600; }
 .side-hint { margin: 2px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+.subscribe-actions { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; }
+.subscribe-actions .btn { justify-content: center; }
+.subscribe-card .link { overflow-wrap: anywhere; }
 .tz-note { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
 .tz-note .icon { width: 15px; height: 15px; }
 

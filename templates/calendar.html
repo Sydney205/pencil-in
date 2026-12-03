@@ -58,6 +58,18 @@
       {{ upcoming_list(upcoming) }}
     </section>
 
+    {% if subscribe %}
+    <section class="side-card subscribe-card">
+      <h2 class="side-heading">Get this calendar</h2>
+      <p class="side-hint">Add it once and every class and exam shows up in your own calendar, including new ones and changes.</p>
+      <div class="subscribe-actions">
+        <a class="btn btn-primary" href="{{ subscribe.google }}" target="_blank" rel="noopener">{{ icon("calendar-plus") }}Google Calendar</a>
+        <a class="btn" href="{{ subscribe.apple }}">{{ icon("calendar-plus") }}iPhone / Apple</a>
+      </div>
+      <p class="side-hint">Outlook or another app? Subscribe by URL with <a class="link wrap" href="{{ subscribe.ics }}">this address</a>.</p>
+    </section>
+    {% endif %}
+
     <section class="side-card">
       <h2 class="side-heading">Labels</h2>
       <ul class="legend">
