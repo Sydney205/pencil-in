@@ -41,7 +41,7 @@ DEFAULT_DURATION_MINUTES = int(os.getenv("DEFAULT_DURATION_MINUTES", "60"))
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 ADMIN_USER_IDS = _int_set(os.getenv("ADMIN_USER_IDS"))
 TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
-# Public base URL of the deployed app, e.g. https://syllabussync.onrender.com
+# Public base URL of the deployed app, e.g. https://pencil-in.onrender.com
 # When set (and not polling), the webhook is registered automatically on startup.
 PUBLIC_BASE_URL = (
     os.getenv("PUBLIC_BASE_URL")

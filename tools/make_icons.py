@@ -19,7 +19,7 @@ OUT = ROOT / "static" / "icons"
 # Regions of the source image (1408x768), measured from the picture:
 TILE = (454, 124, 954, 628)  # the white rounded app tile
 SYMBOL_ROWS = (182, 500)  # document + sync arrows
-WORDMARK_ROWS = (516, 573)  # "SyllabusSync"
+WORDMARK_ROWS = (516, 573)  # the old "SyllabusSync" wordmark in the source image
 WHITE = (255, 255, 255)
 
 

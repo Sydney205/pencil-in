@@ -1,4 +1,4 @@
-/* SyllabusSync: service worker registration, install button, offline banner,
+/* PencilIn: service worker registration, install button, offline banner,
    and keyboard handling for the event popovers. No dependencies. */
 (function () {
   "use strict";

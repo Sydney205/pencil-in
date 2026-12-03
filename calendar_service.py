@@ -198,7 +198,7 @@ def create_calendar_event(
 
 _URL_RE = re.compile(r"https?://[^\s<>()\"']+", re.I)
 _TAG_RE = re.compile(r"<[^>]+>")
-_BOILERPLATE_RE = re.compile(r"^(meeting link\s*:.*|added by syllabussync\.?)$", re.I)
+_BOILERPLATE_RE = re.compile(r"^(meeting link\s*:.*|added by (?:syllabussync|pencilin)\.?)$", re.I)
 
 EVENTS_CACHE_SECONDS = 60
 MAX_LISTED_EVENTS = 1000

@@ -98,7 +98,7 @@ class ParsedEvent:
         if self.link:
             parts.append(f"Meeting link: {self.link}")
         parts.extend(self.notes)
-        parts.append("Added by SyllabusSync.")
+        parts.append("Added by PencilIn.")
         return "\n\n".join(parts)
 
 

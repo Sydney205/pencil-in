@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 
-{% block title %}Offline · SyllabusSync{% endblock %}
+{% block title %}Offline · PencilIn{% endblock %}
 
 {% block content %}
 <div class="center-card fade-in">
-  <img class="lockup" src="{{ asset_url('icons/logo-lockup.png') }}" alt="SyllabusSync" width="220" height="207">
+  <div class="lockup">
+    <img class="lockup-mark" src="{{ asset_url('icons/logo-mark.png') }}" alt="" width="88" height="88">
+    <span class="lockup-name">PencilIn</span>
+  </div>
   <div class="empty-state">
     {{ icon("wifi-off", "empty-icon") }}
     <p class="empty-title">You're offline</p>

@@ -59,7 +59,7 @@ async def reply(update: Update, text: str) -> None:
 
 
 def _admin_url() -> str:
-    return f"{config.PUBLIC_BASE_URL}/admin" if config.PUBLIC_BASE_URL else "the SyllabusSync web page (/admin)"
+    return f"{config.PUBLIC_BASE_URL}/admin" if config.PUBLIC_BASE_URL else "the PencilIn web page (/admin)"
 
 
 # ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_private(update):
         return
     text = (
-        "Hi! I'm SyllabusSync.\n\n"
+        "Hi! I'm PencilIn.\n\n"
         "When an approved admin posts a Live class announcement (course, Date:, Time:, link), "
         "I add it to the shared Google Calendar. Exams, meetings and other events go in through the web page.\n\n"
         "/whoami – show your Telegram user ID (for ADMIN_USER_IDS)"

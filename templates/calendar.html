@@ -2,15 +2,15 @@
 {% from "_macros.html" import month_grid, agenda_view, popover, upcoming_list %}
 {% from "_icons.html" import icon %}
 
-{% block title %}{{ title }} · {% if admin %}Admin · {% endif %}SyllabusSync{% endblock %}
+{% block title %}{{ title }} · {% if admin %}Admin · {% endif %}PencilIn{% endblock %}
 {% block shell_class %}app-shell{% endblock %}
 
 {% block content %}
 <header class="topbar">
   <div class="topbar-left">
-    <a class="brand" href="{{ '/admin' if admin else '/' }}" aria-label="SyllabusSync home">
+    <a class="brand" href="{{ '/admin' if admin else '/' }}" aria-label="PencilIn home">
       <img class="brand-mark" src="{{ asset_url('icons/logo-mark.png') }}" alt="" width="36" height="36">
-      <span class="brand-name">SyllabusSync</span>
+      <span class="brand-name">PencilIn</span>
       {% if admin %}<span class="brand-badge">Admin</span>{% endif %}
     </a>
   </div>

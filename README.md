@@ -1,4 +1,4 @@
-# SyllabusSync
+# PencilIn
 
 A FastAPI server that:
 
@@ -73,7 +73,7 @@ New events default to **Live class**. The label is saved on the event in two pla
 
 ## Install as an app (PWA)
 
-Students can install SyllabusSync on their phone or computer, and it opens like a normal app:
+Students can install PencilIn on their phone or computer, and it opens like a normal app:
 
 - **Android (Chrome, Edge, Samsung Internet) and desktop Chrome/Edge:** tap the **Install** button in the top bar, or use the browser menu's **Install app** / **Add to Home screen**.
 - **iPhone / iPad (Safari):** tap **Install** to see the steps. In short, tap the **Share** button, choose **Add to Home Screen**, then tap **Add**.
@@ -145,7 +145,7 @@ Polling and webhooks can't both be active for the same bot. Starting in polling 
    | `ADMIN_USER_IDS` | e.g. `123456789,987654321` |
    | `RUN_POLLING` | `false` |
    | `TELEGRAM_WEBHOOK_SECRET` | A long random string (letters, digits, `_` and `-` only) |
-   | `PUBLIC_BASE_URL` | e.g. `https://syllabussync.up.railway.app`. Render sets this automatically through `RENDER_EXTERNAL_URL`. |
+   | `PUBLIC_BASE_URL` | e.g. `https://pencil-in.up.railway.app`. Render sets this automatically through `RENDER_EXTERNAL_URL`. |
    | `WEB_UI_PASSWORD` | Your passcode |
    | `BOT_QUIET_MODE` | `false` (or `true` to keep the bot silent in groups by default) |
 

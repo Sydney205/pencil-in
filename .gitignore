@@ -4,6 +4,8 @@ service_account.json
 *.service_account.json
 # Google Cloud key downloads are named <project-id>-<key-id>.json
 syllabussync-*.json
+pencilin-*.json
+pencil-in-*.json
 
 # Runtime state (quiet mode toggle)
 bot_state.json

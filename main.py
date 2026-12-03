@@ -1,4 +1,4 @@
-"""SyllabusSync: FastAPI server running the Telegram bot and a small web UI.
+"""PencilIn: FastAPI server running the Telegram bot and a small web UI.
 
 Run locally:   uvicorn main:app --reload     (with RUN_POLLING=true in .env)
 """
@@ -49,7 +49,7 @@ from web_ui import (
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)  # don't log the bot token in request URLs
-log = logging.getLogger("syllabussync")
+log = logging.getLogger("pencilin")
 
 WEBHOOK_PATH = "/telegram/webhook"
 SESSION_COOKIE = "ss_session"
@@ -137,7 +137,7 @@ async def lifespan(app: FastAPI):
             await tg.shutdown()
 
 
-app = FastAPI(title="SyllabusSync", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="PencilIn", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -166,7 +166,6 @@ PWA_PRECACHE_ASSETS = [
     "styles.css",
     "app.js",
     "icons/logo-mark.png",
-    "icons/logo-lockup.png",
     "icons/icon-192.png",
     "icons/favicon-32.png",
 ]
@@ -182,8 +181,8 @@ async def web_manifest():
     ]
     manifest = {
         "id": "/",
-        "name": "SyllabusSync",
-        "short_name": "SyllabusSync",
+        "name": "PencilIn",
+        "short_name": "PencilIn",
         "description": "Live classes, exams, meetings and events from the shared class calendar.",
         "start_url": "/?source=pwa",
         "scope": "/",

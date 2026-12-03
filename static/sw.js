@@ -1,4 +1,4 @@
-/* SyllabusSync service worker.
+/* PencilIn service worker.
  *
  * Served from /sw.js (so it controls the whole site). The server replaces
  * __VERSION__ with a hash of the static files, so every deploy installs a
