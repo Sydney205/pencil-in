@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import month_grid, agenda_view, popover, upcoming_list %}
-{% from "_icons.html" import icon %}
+{% from "_icons.html" import icon, theme_toggle %}
 
 {% block title %}{{ title }} · {% if admin %}Admin · {% endif %}PencilIn{% endblock %}
 {% block shell_class %}app-shell{% endblock %}
+{% block theme_toggle %}{% endblock %}
 
 {% block content %}
 <header class="topbar">
@@ -28,6 +29,7 @@
       <a href="{{ nav.agenda }}" {% if view == 'agenda' %}aria-current="page"{% endif %}>{{ icon("list") }}<span>Schedule</span></a>
     </nav>
     <button class="pill-btn install-btn" id="install-btn" type="button" hidden>{{ icon("download") }}<span>Install</span></button>
+    {{ theme_toggle() }}
     {% if admin %}
       <a class="icon-btn" href="/" aria-label="Public view" title="Public view">{{ icon("eye") }}</a>
       {% if show_logout %}

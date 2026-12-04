@@ -3,6 +3,37 @@
 (function () {
   "use strict";
 
+  // ---- Light / dark theme ----
+  // No saved choice: follow the system. The switch flips to the other theme; picking
+  // the one the system already uses forgets the choice, so it follows the system again.
+  var root = document.documentElement;
+  var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+
+  function currentTheme() {
+    return root.getAttribute("data-theme") || (systemDark.matches ? "dark" : "light");
+  }
+  function syncThemeColor() {
+    if (themeMeta) themeMeta.setAttribute("content", currentTheme() === "dark" ? "#0a1c1b" : "#dde3de");
+  }
+  function setTheme(theme) {
+    var system = systemDark.matches ? "dark" : "light";
+    try {
+      if (theme === system) localStorage.removeItem("theme");
+      else localStorage.setItem("theme", theme);
+    } catch (e) {}
+    if (theme === system) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+    syncThemeColor();
+  }
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+  });
+  if (systemDark.addEventListener) systemDark.addEventListener("change", syncThemeColor);
+  syncThemeColor();
+
   // ---- Service worker (makes the app installable and usable offline) ----
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {

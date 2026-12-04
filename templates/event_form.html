@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
+{% from "_icons.html" import icon, theme_toggle %}
 
 {% block title %}{{ 'Edit event' if mode == 'edit' else 'New event' }} · PencilIn{% endblock %}
 {% block shell_class %}app-shell{% endblock %}
+{% block theme_toggle %}{% endblock %}
 
 {% block content %}
 <header class="topbar topbar-slim">
@@ -10,6 +11,7 @@
     <a class="icon-btn" href="/admin" aria-label="Close without saving" title="Close">{{ icon("x") }}</a>
     <h1 class="range-title">{{ 'Edit event' if mode == 'edit' else 'New event' }}</h1>
   </div>
+  <div class="topbar-right">{{ theme_toggle() }}</div>
 </header>
 
 <div class="editor-wrap fade-in">

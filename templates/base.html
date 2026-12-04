@@ -1,4 +1,4 @@
-{% from "_icons.html" import icon %}<!doctype html>
+{% from "_icons.html" import icon, theme_toggle %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -9,6 +9,14 @@
   <!-- Installable app (PWA) -->
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0a1c1b">
+  <script>
+    /* Apply the saved light/dark choice before the page paints (no flash).
+       No saved choice: follow the system setting via CSS. */
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="PencilIn">
@@ -30,6 +38,8 @@
   <div class="offline-bar" id="offline-bar" role="status" hidden>
     {{ icon("wifi-off") }} You're offline. Showing the last saved schedule.
   </div>
+
+  {% block theme_toggle %}{{ theme_toggle("theme-toggle-float") }}{% endblock %}
 
   <main class="page-shell {% block shell_class %}{% endblock %}">
     {% block content %}{% endblock %}
