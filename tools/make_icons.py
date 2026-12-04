@@ -8,7 +8,7 @@ dependency):
     python tools/make_icons.py
 
 The mark: a calendar with a pencil inside it, "pencilling in" a date, in white
-on a blue tile. All sizes are in a 100 x 100 box.
+on a lime tile. All sizes are in a 100 x 100 box.
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "static" / "icons"
 
 APP_NAME = "PencilIn"
-BLUE = "#1a73e8"  # same as --accent in static/styles.css
-INK = "#ffffff"
-WORDMARK = "#1f1f1f"  # same as --text
+BLUE = "#d4f36b"  # the tile: highlighter lime, --accent in static/styles.css
+INK = "#0c1f1e"   # the calendar and pencil: --ink
+WORDMARK = "#0c1f1e"
 
 TILE_RADIUS = 22
 # Calendar: outer box, corner radius, header height, line width.
@@ -66,7 +66,7 @@ def _pencil_point(a: float, b: float) -> tuple[float, float]:
 
 
 def glyph_shapes() -> list[tuple]:
-    """The white calendar and pencil, without the tile."""
+    """The calendar and pencil, without the tile."""
     x0, y0, x1, y1 = CAL_BOX
     s = CAL_STROKE
     hw = PENCIL_WIDTH / 2

@@ -234,8 +234,8 @@ async def web_manifest():
         "scope": "/",
         "display": "standalone",
         "orientation": "any",
-        "background_color": "#ffffff",
-        "theme_color": "#ffffff",
+        "background_color": "#0a1c1b",
+        "theme_color": "#0a1c1b",
         "categories": ["education", "productivity"],
         "icons": icons,
         "shortcuts": [

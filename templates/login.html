@@ -4,12 +4,14 @@
 {% block title %}Admin sign in · PencilIn{% endblock %}
 
 {% block content %}
-<div class="center-card fade-in">
-  <div class="lockup" role="img" aria-label="PencilIn">
-    <img src="{{ asset_url('icons/logo-mark.svg') }}" alt="" width="64" height="64">
-    <span aria-hidden="true">PencilIn</span>
+<div class="center-card">
+  <div class="hero-card">
+    <div class="lockup" role="img" aria-label="PencilIn">
+      <img src="{{ asset_url('icons/logo-mark.svg') }}" alt="" width="64" height="64">
+      <span aria-hidden="true">PencilIn</span>
+    </div>
+    <p class="lede">Enter the passcode to manage class events.</p>
   </div>
-  <p class="lede">Enter the passcode to manage class events.</p>
 
   {% if error %}
   <div class="banner banner-error" role="alert">{{ icon("alert-circle") }}<span>{{ error }}</span></div>
