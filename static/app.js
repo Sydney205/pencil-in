@@ -85,6 +85,109 @@
     if (installBtn) installBtn.hidden = true;
   });
 
+  // ---- New-event notifications (web push) ----
+  var notifyCard = document.getElementById("notify-card");
+  var notifySwitch = document.getElementById("notify-switch");
+  var notifyHint = document.getElementById("notify-hint");
+  var notifyIcon = document.getElementById("notify-icon");
+  var DEFAULT_HINT = notifyHint ? notifyHint.textContent : "";
+  var pushKey = null;
+
+  function b64ToBytes(b64) {
+    var pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    var raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function sameKey(sub) {
+    var k = sub && sub.options && sub.options.applicationServerKey;
+    if (!k) return true;
+    var a = new Uint8Array(k), b = b64ToBytes(pushKey);
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  function postJSON(url, body) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+  function showNotify(on, hint) {
+    notifySwitch.classList.toggle("is-on", on);
+    notifySwitch.setAttribute("aria-checked", on ? "true" : "false");
+    notifyCard.classList.toggle("is-on", on);
+    notifyIcon.classList.toggle("is-on", on);
+    notifyIcon.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-' + (on ? "bell" : "bell-off") + '"></use></svg>';
+    notifyHint.textContent = hint || (on ? "On. You'll get a notification here when a new event is added." : DEFAULT_HINT);
+  }
+  function pushRegistration() {
+    return navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(function () {
+      return navigator.serviceWorker.ready;
+    });
+  }
+
+  if (notifyCard && notifySwitch) {
+    fetch("/api/push/key").then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
+      if (!cfg || !cfg.publicKey) return;
+      pushKey = cfg.publicKey;
+      notifyCard.hidden = false;
+      var supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+      if (!supported) {
+        notifySwitch.disabled = true;
+        showNotify(false, isIOS && !isStandalone
+          ? "On iPhone and iPad, install PencilIn first (Share, then Add to Home Screen), then open it from your Home Screen to turn alerts on."
+          : "This browser can't show notifications. Try Chrome, Edge, Firefox or Safari.");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        showNotify(false, "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.");
+      }
+      pushRegistration().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (sub && !sameKey(sub)) { sub.unsubscribe(); sub = null; }  // server keys changed
+        if (sub && Notification.permission === "granted") {
+          showNotify(true);
+          postJSON("/api/push/subscribe", sub.toJSON()).catch(function () {});  // keep the server's list fresh
+        } else if (Notification.permission !== "denied") {
+          showNotify(false);
+        }
+      }).catch(function () {});
+    }).catch(function () {});
+
+    notifySwitch.addEventListener("click", function () {
+      if (notifySwitch.disabled || !pushKey) return;
+      var turningOn = notifySwitch.getAttribute("aria-checked") !== "true";
+      notifySwitch.disabled = true;
+      var done = function () { notifySwitch.disabled = false; };
+      if (turningOn) {
+        Notification.requestPermission().then(function (perm) {
+          if (perm !== "granted") {
+            showNotify(false, perm === "denied"
+              ? "Notifications are blocked for this site. Allow them in your browser's site settings, then reload."
+              : DEFAULT_HINT);
+            return;
+          }
+          return pushRegistration().then(function (reg) {
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(pushKey) });
+          }).then(function (sub) {
+            return postJSON("/api/push/subscribe", sub.toJSON()).then(function (r) {
+              if (!r.ok) throw new Error("subscribe failed");
+              showNotify(true);
+            });
+          });
+        }).catch(function () {
+          showNotify(false, "Couldn't turn on alerts. Check your connection and try again.");
+        }).then(done);
+      } else {
+        pushRegistration().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+          if (!sub) return;
+          var endpoint = sub.endpoint;
+          return sub.unsubscribe().then(function () {
+            return postJSON("/api/push/unsubscribe", { endpoint: endpoint }).catch(function () {});
+          });
+        }).then(function () { showNotify(false); }).catch(function () {}).then(done);
+      }
+    });
+  }
+
   // ---- Offline banner ----
   var offlineBar = document.getElementById("offline-bar");
   function updateOnline() {

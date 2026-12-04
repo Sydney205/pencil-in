@@ -71,3 +71,11 @@ BOT_STATE_FILE = os.getenv("BOT_STATE_FILE", "bot_state.json").strip() or "bot_s
 
 # --- Web UI ---
 WEB_UI_PASSWORD = os.getenv("WEB_UI_PASSWORD", "")
+
+# --- New-event push notifications (optional; see README) ---
+# A VAPID key pair: the public key is shared with browsers, the private key signs pushes.
+VAPID_PUBLIC_KEY = _clean("VAPID_PUBLIC_KEY")
+VAPID_PRIVATE_KEY = _clean("VAPID_PRIVATE_KEY")
+# Where subscriptions are kept. Empty: a private calendar the service account creates itself.
+PUSH_STORE_CALENDAR_ID = os.getenv("PUSH_STORE_CALENDAR_ID", "").strip()
+PUSH_ENABLED = bool(VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY)

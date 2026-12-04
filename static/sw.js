@@ -14,7 +14,7 @@ const VERSION = "__VERSION__";
 const STATIC_CACHE = `ss-static-${VERSION}`;
 const PAGE_CACHE = `ss-pages-${VERSION}`;
 const PRECACHE = __PRECACHE__;
-const NEVER_CACHE = ["/admin", "/login", "/logout", "/events", "/telegram", "/health", "/sw.js"];
+const NEVER_CACHE = ["/admin", "/login", "/logout", "/events", "/telegram", "/health", "/sw.js", "/api/push"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -95,4 +95,35 @@ self.addEventListener("fetch", (event) => {
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
     event.respondWith(cacheFirst(request));
   }
+});
+
+// ---- New-event notifications (sent by the server with web push) ----
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data && event.data.text() }; }
+  const title = data.title || "New event";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "A new event was added to the calendar.",
+      icon: "/static/icons/icon-192.png",
+      badge: "/static/icons/badge-96.png",
+      tag: data.tag || undefined,
+      data: { url: data.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin && "navigate" in client) {
+        await client.focus();
+        return client.navigate(url);
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
 });

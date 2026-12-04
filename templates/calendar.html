@@ -72,6 +72,20 @@
     </section>
     {% endif %}
 
+    <section class="side-card notify-card" id="notify-card" hidden>
+      <div class="quiet-row">
+        <span class="quiet-icon" id="notify-icon">{{ icon("bell") }}</span>
+        <div class="quiet-text">
+          <h2 class="side-heading">New event alerts</h2>
+          <p class="side-hint" id="notify-hint">Get a notification on this device whenever a new class, exam or event is added.</p>
+        </div>
+        <button class="switch" id="notify-switch" type="button" role="switch" aria-checked="false"
+                aria-label="Notifications for new events">
+          <span class="switch-knob"></span>
+        </button>
+      </div>
+    </section>
+
     <section class="side-card">
       <h2 class="side-heading">Labels</h2>
       <ul class="legend">

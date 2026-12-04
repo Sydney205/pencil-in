@@ -23,6 +23,7 @@ from telegram.error import InvalidToken
 
 import bot_state
 import config
+import push_service
 from announcement_parser import URL_RE
 from bot_handler import build_application
 from calendar_service import (
@@ -201,6 +202,7 @@ async def health(request: Request):
         "calendar_id_set": bool(config.CALENDAR_ID),
         "timezone": config.DEFAULT_TIMEZONE,
         "quiet_mode": bot_state.get_quiet_mode(),
+        "push": "on" if push_service.enabled() else "off",
     }
 
 
@@ -471,6 +473,40 @@ async def public_calendar(
 ):
     """Public calendar (month grid or schedule). Anyone can view it."""
     return await _render_calendar(request, admin=False, view=view, date_str=date, label=label)
+
+
+@app.get("/api/push/key")
+async def push_key():
+    """The VAPID public key browsers need to subscribe. 404 when push is switched off."""
+    if not push_service.enabled():
+        return JSONResponse({"ok": False, "error": "Notifications aren't set up on the server."}, status_code=404)
+    return {"ok": True, "publicKey": push_service.public_key()}
+
+
+async def _json_body(request: Request):
+    if int(request.headers.get("content-length") or 0) > 4096:
+        return None
+    try:
+        return await request.json()
+    except Exception:
+        return None
+
+
+@app.post("/api/push/subscribe")
+async def push_subscribe(request: Request):
+    """Save this browser's push subscription (sent again on every visit)."""
+    if not push_service.enabled():
+        return JSONResponse({"ok": False}, status_code=404)
+    body = await _json_body(request)
+    ok = await asyncio.to_thread(push_service.subscribe, body)
+    return JSONResponse({"ok": ok}, status_code=200 if ok else 400)
+
+
+@app.post("/api/push/unsubscribe")
+async def push_unsubscribe(request: Request):
+    body = await _json_body(request) or {}
+    await asyncio.to_thread(push_service.unsubscribe, body.get("endpoint") if isinstance(body, dict) else None)
+    return {"ok": True}
 
 
 @app.get("/api/events")

@@ -446,6 +446,11 @@ h1, h2, h3 { font-weight: 500; letter-spacing: -.02em; }
 .switch:active .switch-knob { width: 24px; }
 .switch.is-on:active .switch-knob { transform: translateX(14px); }
 
+/* New-event alerts */
+.notify-card[hidden] { display: none; }
+.switch:disabled { opacity: .45; cursor: not-allowed; }
+.notify-card.is-on .side-heading { color: var(--accent-fg); }
+
 /* ---------- Month grid ---------- */
 
 .month {

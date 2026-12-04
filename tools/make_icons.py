@@ -150,6 +150,29 @@ def font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default(size)
 
 
+def badge(size: int = 96) -> Image.Image:
+    """White calendar-and-pencil on transparent: the small monochrome icon Android
+    shows in the status bar for notifications."""
+    big = size * 8
+    k = big / 100
+    mask = Image.new("L", (big, big), 0)
+    d = ImageDraw.Draw(mask)
+    for shape in glyph_shapes():
+        kind, *rest = shape
+        fill = 0 if rest[-1] == "bg" else 255
+        if kind == "rect":
+            x0, y0, x1, y1, r, _ = rest
+            d.rounded_rectangle((x0 * k, y0 * k, x1 * k, y1 * k), radius=r * k, fill=fill)
+        elif kind == "poly":
+            d.polygon([(x * k, y * k) for x, y in rest[0]], fill=fill)
+        elif kind == "circle":
+            cx, cy, r, _ = rest
+            d.ellipse(((cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k), fill=fill)
+    im = Image.new("RGBA", (big, big), (255, 255, 255, 0))
+    im.putalpha(mask)
+    return im.resize((size, size), Image.LANCZOS)
+
+
 def lockup() -> Image.Image:
     """Mark with the name beside it, on transparent (for README / sharing)."""
     mark = render(160)
@@ -177,6 +200,7 @@ def main() -> None:
     render(96).save(OUT / "logo-mark.png", optimize=True)
     (OUT / "logo-mark.svg").write_text(svg(), encoding="utf-8", newline="\n")
     lockup().save(OUT / "logo-lockup.png", optimize=True)
+    badge().save(OUT / "badge-96.png", optimize=True)
 
     for p in sorted(OUT.iterdir()):
         if p.suffix == ".png":

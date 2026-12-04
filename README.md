@@ -85,12 +85,21 @@ How it works:
 
 **Changing the logo:** the logo is drawn from simple shapes and colours at the top of `tools/make_icons.py`. Edit those, then run `pip install pillow` and `python tools/make_icons.py` to regenerate every icon and `logo-mark.svg`. Pillow is only needed for this step, so it isn't in `requirements.txt`.
 
+## New-event notifications
+
+Students can turn on **New event alerts** in the calendar's sidebar. Every device that does gets a push notification (lock screen included, even with the app closed) whenever a new event is added, by the Telegram bot or on `/admin`. Re-posting an announcement that's already on the calendar doesn't notify anyone again. Tapping the notification opens that day in the Schedule view with the event's details.
+
+- Works in Chrome, Edge, Firefox and Samsung Internet on Android and desktop, and in Safari on macOS. On iPhone and iPad, PencilIn must be installed to the Home Screen first (iOS 16.4+).
+- Setup: run `python tools/make_vapid_keys.py` once and put `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in the host's environment variables. Without them the switch is hidden and nothing else changes. `/health` shows `"push": "on"` when it's set up.
+- Subscriptions are saved in a private calendar the service account creates for itself ("PencilIn push subscribers", not visible to anyone else), so they survive redeploys without a database. Set `PUSH_STORE_CALENDAR_ID` to use a specific calendar instead. Each device also re-sends its subscription when the app is opened.
+- Changing the VAPID keys means every device has to turn alerts on again.
+
 ## Look and feel
 
 - Font: [Geist](https://vercel.com/font), loaded from Google Fonts in `templates/base.html`. It falls back to the system font when offline.
 - Icons: inline SVGs from [Lucide](https://lucide.dev) (ISC license) in `templates/_icons.html`. Use them in a template with `{{ icon("clock") }}`.
 - Animations: popovers scale in (on phones they slide up as a bottom sheet), schedule days fade in one after another, "Live now" badges pulse, and buttons and switches react when pressed. They're turned off for anyone whose device is set to reduce motion.
-- Light and dark mode follow the device setting.
+- Light and dark themes follow the device setting by default; the sun/moon switch in the top bar picks one and remembers it on that device.
 
 ## 1. One-time setup
 

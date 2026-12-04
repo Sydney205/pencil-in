@@ -62,13 +62,13 @@ def _label_fields(label: str) -> dict:
     }
 
 
-def _load_credentials() -> service_account.Credentials:
+def _load_credentials(scopes: list[str] = SCOPES) -> service_account.Credentials:
     if config.GOOGLE_CREDENTIALS_JSON:
         try:
             info = json.loads(config.GOOGLE_CREDENTIALS_JSON)
         except json.JSONDecodeError as exc:
             raise CalendarConfigError(f"GOOGLE_CREDENTIALS_JSON is not valid JSON: {exc}") from exc
-        return service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+        return service_account.Credentials.from_service_account_info(info, scopes=scopes)
 
     path = (config.GOOGLE_CREDENTIALS_FILE or "").strip()
 
@@ -83,10 +83,10 @@ def _load_credentials() -> service_account.Credentials:
                 "put the key's JSON in GOOGLE_CREDENTIALS_JSON instead."
             ) from None
         log.warning("GOOGLE_CREDENTIALS_FILE contains the key JSON; please rename it to GOOGLE_CREDENTIALS_JSON.")
-        return service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+        return service_account.Credentials.from_service_account_info(info, scopes=scopes)
 
     if path and os.path.exists(path):
-        return service_account.Credentials.from_service_account_file(path, scopes=SCOPES)
+        return service_account.Credentials.from_service_account_file(path, scopes=scopes)
 
     shown = path if len(path) <= 200 else path[:200] + "…"
     raise CalendarConfigError(
@@ -181,6 +181,13 @@ def create_calendar_event(
 
     invalidate_events_cache()
     log.info("Calendar event %s: %s @ %s", "updated" if updated_existing else "created", title, start_dt)
+    if not updated_existing:
+        try:
+            import push_service
+
+            push_service.notify_new_event(result["id"], title, label, start_dt, end_dt)
+        except Exception:
+            log.exception("Couldn't send new-event notifications")
     return CreatedEvent(
         id=result["id"],
         title=title,
