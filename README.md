@@ -20,8 +20,7 @@ static/styles.css      Google-Calendar-style responsive styles + animations (Gei
 static/app.js          Registers the service worker, install button, offline banner
 static/sw.js           Service worker (offline support); served at /sw.js
 static/icons/          App icons and logo images (generated, see below)
-assets/logo-source.jpg The original logo the icons are cut from
-tools/make_icons.py    Regenerates static/icons/ from the logo (needs Pillow)
+tools/make_icons.py    Draws the logo and regenerates static/icons/ (needs Pillow)
 config.py              Reads environment variables / .env
 tests/                 Parser and label tests using real Miva announcement samples
 ```
@@ -84,7 +83,7 @@ How it works:
 - Installing requires **HTTPS**, which Render and Railway provide. On your own computer, `http://localhost` also works.
 - After a deploy, installed apps pick up the new version the next time they're opened.
 
-**Changing the logo:** replace `assets/logo-source.jpg`, update the crop numbers at the top of `tools/make_icons.py` if the layout differs, then run `pip install pillow` and `python tools/make_icons.py`. Pillow is only needed for this step, so it isn't in `requirements.txt`.
+**Changing the logo:** the logo is drawn from simple shapes and colours at the top of `tools/make_icons.py`. Edit those, then run `pip install pillow` and `python tools/make_icons.py` to regenerate every icon and `logo-mark.svg`. Pillow is only needed for this step, so it isn't in `requirements.txt`.
 
 ## Look and feel
 

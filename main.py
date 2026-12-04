@@ -211,8 +211,7 @@ async def health(request: Request):
 PWA_PRECACHE_ASSETS = [
     "styles.css",
     "app.js",
-    "icons/logo-mark.png",
-    "icons/logo-lockup.png",
+    "icons/logo-mark.svg",
     "icons/icon-192.png",
     "icons/favicon-32.png",
 ]

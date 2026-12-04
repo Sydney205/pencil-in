@@ -1,86 +1,146 @@
-"""Generate the PWA icons and logo images from assets/logo-source.jpg.
+"""Generate the PencilIn logo, app icons and favicons.
 
-Run once after changing the logo (needs Pillow, a dev-only dependency):
+The logo is drawn from simple shapes (below), so there's no source image to keep
+in sync. Edit the shapes or colours here, then run (needs Pillow, a dev-only
+dependency):
 
     pip install pillow
     python tools/make_icons.py
+
+The mark: a calendar with a pencil inside it, "pencilling in" a date, in white
+on a blue tile. All sizes are in a 100 x 100 box.
 """
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "assets" / "logo-source.jpg"
 OUT = ROOT / "static" / "icons"
 
-# Regions of the source image (1408x768), measured from the picture:
-TILE = (454, 124, 954, 628)  # the white rounded app tile
-SYMBOL_ROWS = (182, 500)  # document + sync arrows
-WORDMARK_ROWS = (516, 573)  # the old "SyllabusSync" wordmark (replaced, see below)
-WHITE = (255, 255, 255)
-
-# The app name. The source image still says "Syll" on the document tab and
-# "SyllabusSync" underneath; both are redrawn with this name.
 APP_NAME = "PencilIn"
-TAB_LABEL_BOX = (578, 199, 642, 235)  # where "Syll" sits on the document tab
-TAB_FILL_X = 650  # a column of plain tab colour just right of the label
-TAB_TEXT = (108, 121, 128)
-WORDMARK_TEXT = (40, 52, 60)
-# Semibold sans fonts to try, in order (Windows, macOS, Linux). Falls back to Pillow's.
-FONTS = [
+BLUE = "#1a73e8"  # same as --accent in static/styles.css
+INK = "#ffffff"
+WORDMARK = "#1f1f1f"  # same as --text
+
+TILE_RADIUS = 22
+# Calendar: outer box, corner radius, header height, line width.
+CAL_BOX = (20, 24, 80, 80)
+CAL_RADIUS = 10
+CAL_HEADER = 17
+CAL_STROKE = 5.5
+RINGS = [(33, 17, 38, 29), (62, 17, 67, 29)]  # binder rings sticking out of the top
+# Pencil: the centre of its rounded back end, the angle it points (135° = down-left),
+# body length, width, tip length, and where the gap before the tip-wood starts.
+PENCIL_BACK = (63, 47.5)
+PENCIL_ANGLE = 135
+PENCIL_LENGTH = 22
+PENCIL_WIDTH = 9.5
+PENCIL_TIP = 8.5
+PENCIL_FERRULE = 5.5
+
+FONTS = [  # semibold sans for the wordmark image, tried in order
     "C:/Windows/Fonts/seguisb.ttf",
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 
 
-def ink_box(im: Image.Image, rows: tuple[int, int], pad: int) -> tuple[int, int, int, int]:
-    """Bounding box of non-white pixels inside the tile for the given rows."""
-    px = im.load()
-    x0, _, x1, _ = TILE
-    xs = [
-        x
-        for x in range(x0 + 30, x1 - 30)
-        if any(sum(px[x, y]) / 3 < 225 for y in range(rows[0], rows[1], 2))
+# ---------------------------------------------------------------------------
+# Shapes. Each is ("rect", x0, y0, x1, y1, radius, colour)
+#                 ("poly", [(x, y), ...], colour)
+#                 ("circle", cx, cy, r, colour)
+# drawn in order. "bg" means the tile colour (used to cut gaps).
+# ---------------------------------------------------------------------------
+
+def _pencil_point(a: float, b: float) -> tuple[float, float]:
+    """A point a units along the pencil from its back end, b units to the side."""
+    t = math.radians(PENCIL_ANGLE)
+    dx, dy = math.cos(t), math.sin(t)
+    x, y = PENCIL_BACK
+    return (round(x + dx * a - dy * b, 2), round(y + dy * a + dx * b, 2))
+
+
+def glyph_shapes() -> list[tuple]:
+    """The white calendar and pencil, without the tile."""
+    x0, y0, x1, y1 = CAL_BOX
+    s = CAL_STROKE
+    hw = PENCIL_WIDTH / 2
+    p = _pencil_point
+    f0, f1 = PENCIL_FERRULE, PENCIL_FERRULE + PENCIL_WIDTH * 0.28
+    return [
+        ("rect", x0, y0, x1, y1, CAL_RADIUS, INK),
+        ("rect", x0 + s, y0 + CAL_HEADER, x1 - s, y1 - s, CAL_RADIUS - s, "bg"),
+        *[("rect", *ring, (ring[2] - ring[0]) / 2, INK) for ring in RINGS],
+        ("circle", *PENCIL_BACK, hw, INK),
+        ("poly", [p(0, -hw), p(PENCIL_LENGTH, -hw), p(PENCIL_LENGTH + PENCIL_TIP, 0),
+                  p(PENCIL_LENGTH, hw), p(0, hw)], INK),
+        ("poly", [p(f0, -hw - 1), p(f1, -hw - 1), p(f1, hw + 1), p(f0, hw + 1)], "bg"),
     ]
-    return (xs[0] - pad, rows[0] - pad, xs[-1] + pad, rows[1] + pad)
 
 
-def whiten(img: Image.Image, threshold: int = 238) -> Image.Image:
-    """Snap the tile's near-white background (JPEG noise, faint gradient) to pure white."""
-    img = img.convert("RGB")
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b = px[x, y]
-            if min(r, g, b) >= threshold:
-                px[x, y] = WHITE
-    return img
+def _colour(c: str, bg: str) -> str:
+    return bg if c == "bg" else c
 
 
-def square(img: Image.Image, size: int, content_ratio: float, bg=WHITE) -> Image.Image:
-    """Centre img on a square canvas, scaled so its longer side is content_ratio of size."""
-    canvas = Image.new("RGBA" if bg is None else "RGB", (size, size), bg or (0, 0, 0, 0))
-    scale = size * content_ratio / max(img.size)
-    resized = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
-    canvas.paste(resized, ((size - resized.width) // 2, (size - resized.height) // 2))
-    return canvas
+def render(size: int, *, tile: bool = True, full_bleed: bool = False, scale: float = 1.0) -> Image.Image:
+    """Draw the mark at size x size px, supersampled for smooth edges.
+
+    tile:       draw the rounded blue tile (transparent corners).
+    full_bleed: fill the whole square blue instead (maskable / iOS icons).
+    scale:      shrink the glyph around the centre (for safe zones).
+    """
+    ss = 8
+    big = size * ss
+    k = big / 100
+    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if full_bleed:
+        d.rectangle((0, 0, big, big), fill=BLUE)
+    elif tile:
+        d.rounded_rectangle((0, 0, big - 1, big - 1), radius=TILE_RADIUS * k, fill=BLUE)
+
+    def px(v: float, axis_centre: float = 50) -> float:
+        return (axis_centre + (v - axis_centre) * scale) * k
+
+    for shape in glyph_shapes():
+        kind, *rest = shape
+        if kind == "rect":
+            x0, y0, x1, y1, r, c = rest
+            d.rounded_rectangle((px(x0), px(y0), px(x1), px(y1)), radius=r * scale * k,
+                                fill=_colour(c, BLUE))
+        elif kind == "poly":
+            pts, c = rest
+            d.polygon([(px(x), px(y)) for x, y in pts], fill=_colour(c, BLUE))
+        elif kind == "circle":
+            cx, cy, r, c = rest
+            d.ellipse((px(cx) - r * scale * k, px(cy) - r * scale * k,
+                       px(cx) + r * scale * k, px(cy) + r * scale * k), fill=_colour(c, BLUE))
+    return im.resize((size, size), Image.LANCZOS)
 
 
-def rounded(img: Image.Image, radius_ratio: float = 0.225) -> Image.Image:
-    """Give a square icon transparent rounded corners (for 'any' purpose icons and the UI)."""
-    size = img.width
-    mask = Image.new("L", (size * 4, size * 4), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(
-        (0, 0, size * 4 - 1, size * 4 - 1), radius=int(size * 4 * radius_ratio), fill=255
-    )
-    mask = mask.resize((size, size), Image.LANCZOS)
-    out = img.convert("RGBA")
-    out.putalpha(mask)
-    return out
+def svg() -> str:
+    """The same mark as a small SVG, for crisp display inside the UI."""
+    parts = [f'<rect width="100" height="100" rx="{TILE_RADIUS}" fill="{BLUE}"/>']
+    for shape in glyph_shapes():
+        kind, *rest = shape
+        if kind == "rect":
+            x0, y0, x1, y1, r, c = rest
+            parts.append(f'<rect x="{x0:g}" y="{y0:g}" width="{x1 - x0:g}" height="{y1 - y0:g}" '
+                         f'rx="{r:g}" fill="{_colour(c, BLUE)}"/>')
+        elif kind == "poly":
+            pts, c = rest
+            points = " ".join(f"{x:g},{y:g}" for x, y in pts)
+            parts.append(f'<polygon points="{points}" fill="{_colour(c, BLUE)}"/>')
+        elif kind == "circle":
+            cx, cy, r, c = rest
+            parts.append(f'<circle cx="{cx:g}" cy="{cy:g}" r="{r:g}" fill="{_colour(c, BLUE)}"/>')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" '
+            f'aria-label="{APP_NAME}">' + "".join(parts) + "</svg>\n")
 
 
 def font(size: int) -> ImageFont.FreeTypeFont:
@@ -90,66 +150,40 @@ def font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default(size)
 
 
-def relabel_tab(src: Image.Image) -> Image.Image:
-    """Paint over "Syll" on the document tab and write APP_NAME there instead."""
-    img = src.copy()
-    px = img.load()
-    x0, y0, x1, y1 = TAB_LABEL_BOX
-    for y in range(y0, y1):
-        fill = px[TAB_FILL_X, y]
-        for x in range(x0, x1):
-            px[x, y] = fill
-    draw = ImageDraw.Draw(img)
-    f = font(30)
-    top = draw.textbbox((0, 0), APP_NAME, font=f)[1]
-    draw.text((x0 + 6, y0 + 2 - top), APP_NAME, font=f, fill=TAB_TEXT)
-    return img
-
-
-def make_lockup(symbol: Image.Image) -> Image.Image:
-    """The symbol with APP_NAME set underneath, on white."""
-    f = font(120)
+def lockup() -> Image.Image:
+    """Mark with the name beside it, on transparent (for README / sharing)."""
+    mark = render(160)
+    f = font(92)
     probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     l, t, r, b = probe.textbbox((0, 0), APP_NAME, font=f)
-    sym_w = 520
-    sym = symbol.resize((sym_w, round(symbol.height * sym_w / symbol.width)), Image.LANCZOS)
-    gap, pad = 40, 30
-    w = max(sym.width, r - l) + pad * 2
-    h = sym.height + gap + (b - t) + pad * 2
-    canvas = Image.new("RGB", (w, h), WHITE)
-    canvas.paste(sym, ((w - sym.width) // 2, pad))
-    ImageDraw.Draw(canvas).text(
-        ((w - (r - l)) // 2 - l, pad + sym.height + gap - t), APP_NAME, font=f, fill=WORDMARK_TEXT
-    )
-    return canvas
+    gap = 36
+    w, h = mark.width + gap + (r - l), mark.height
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    im.paste(mark, (0, 0), mark)
+    ImageDraw.Draw(im).text((mark.width + gap - l, (h - (b - t)) // 2 - t), APP_NAME,
+                            font=f, fill=WORDMARK)
+    return im
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    src = relabel_tab(Image.open(SRC).convert("RGB"))
-
-    symbol = whiten(src.crop(ink_box(src, SYMBOL_ROWS, pad=6)))
-    lockup = make_lockup(symbol)
-
-    # App icons: the symbol on a white tile (the wordmark is unreadable at icon sizes,
-    # and the device shows the app name under the icon anyway).
     for size in (192, 512):
-        rounded(square(symbol, size, 0.72)).save(OUT / f"icon-{size}.png", optimize=True)
-        # Maskable: full-bleed white, symbol inside the 80% safe zone.
-        square(symbol, size, 0.58).save(OUT / f"maskable-{size}.png", optimize=True)
-    square(symbol, 180, 0.70).save(OUT / "apple-touch-icon.png", optimize=True)  # iOS rounds it itself
-    rounded(square(symbol, 64, 0.80)).save(OUT / "favicon-64.png", optimize=True)
-    rounded(square(symbol, 32, 0.84)).save(OUT / "favicon-32.png", optimize=True)
-
-    # Images used inside the UI.
-    mark = square(symbol, 96, 0.92)
-    rounded(mark, 0.24).save(OUT / "logo-mark.png", optimize=True)
-    lockup.thumbnail((640, 640), Image.LANCZOS)
-    lockup.save(OUT / "logo-lockup.png", optimize=True)
+        render(size).save(OUT / f"icon-{size}.png", optimize=True)
+        # Maskable: full-bleed, glyph inside the central 80% safe zone.
+        render(size, full_bleed=True, scale=0.78).save(OUT / f"maskable-{size}.png", optimize=True)
+    render(180, full_bleed=True, scale=0.9).convert("RGB").save(OUT / "apple-touch-icon.png", optimize=True)
+    render(64).save(OUT / "favicon-64.png", optimize=True)
+    render(32).save(OUT / "favicon-32.png", optimize=True)
+    render(96).save(OUT / "logo-mark.png", optimize=True)
+    (OUT / "logo-mark.svg").write_text(svg(), encoding="utf-8", newline="\n")
+    lockup().save(OUT / "logo-lockup.png", optimize=True)
 
     for p in sorted(OUT.iterdir()):
-        with Image.open(p) as im:
-            print(f"{p.name:22} {im.size[0]}x{im.size[1]}  {p.stat().st_size // 1024} KB")
+        if p.suffix == ".png":
+            with Image.open(p) as im:
+                print(f"{p.name:22} {im.size[0]}x{im.size[1]}  {p.stat().st_size // 1024} KB")
+        else:
+            print(f"{p.name:22} {p.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

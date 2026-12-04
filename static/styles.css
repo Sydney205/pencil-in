@@ -220,9 +220,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .topbar-right form { margin: 0; }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; margin-right: 16px; text-decoration: none; }
-.brand-mark { width: 36px; height: 36px; border-radius: 9px; box-shadow: var(--shadow-sm); transition: transform .3s var(--ease-spring); }
+.brand-mark { width: 36px; height: 36px; border-radius: 22%; box-shadow: var(--shadow-sm); transition: transform .3s var(--ease-spring); }
 .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.05); }
-.brand-name { font-size: 1.2rem; font-weight: 600; color: var(--text); }
+.brand-name { font-size: 1.2rem; font-weight: 600; letter-spacing: -.01em; color: var(--text); }
 .brand-badge {
   padding: 1px 8px; border-radius: 6px; background: var(--accent-soft);
   color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
@@ -517,10 +517,11 @@ input:not([type="radio"]):not(.title-input):focus, textarea:focus {
 
 .center-card { display: grid; gap: 16px; text-align: center; }
 .lockup {
-  width: 180px; height: auto; margin: 0 auto; padding: 14px;
-  border-radius: 32px; background: #fff; box-shadow: var(--shadow);
+  display: grid; justify-items: center; gap: 12px; margin: 0 auto;
   animation: pop-in .45s var(--ease-spring) both;
 }
+.lockup img { width: 64px; height: 64px; border-radius: 15px; box-shadow: var(--shadow); }
+.lockup span { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; color: var(--text); }
 .lede { margin: 0; color: var(--muted); }
 .card {
   padding: 24px; border: 1px solid var(--line); border-radius: 20px;

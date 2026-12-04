@@ -53,7 +53,7 @@ ADMIN_USER_IDS = _int_set(os.getenv("ADMIN_USER_IDS"))
 TELEGRAM_WEBHOOK_SECRET = _clean("TELEGRAM_WEBHOOK_SECRET")
 # Telegram only accepts 1-256 characters from A-Z a-z 0-9 _ - for the webhook secret.
 WEBHOOK_SECRET_OK = bool(re.fullmatch(r"[A-Za-z0-9_-]{1,256}", TELEGRAM_WEBHOOK_SECRET or "x"))
-# Public base URL of the deployed app, e.g. https://pencil-in.onrender.com
+# Public base URL of the deployed app, e.g. https://pencil-in.pxxlspace.cv
 # When set (and not polling), the webhook is registered automatically on startup.
 PUBLIC_BASE_URL = (
     os.getenv("PUBLIC_BASE_URL")

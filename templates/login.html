@@ -5,7 +5,10 @@
 
 {% block content %}
 <div class="center-card fade-in">
-  <img class="lockup" src="{{ asset_url('icons/logo-lockup.png') }}" alt="PencilIn" width="180" height="229">
+  <div class="lockup" role="img" aria-label="PencilIn">
+    <img src="{{ asset_url('icons/logo-mark.svg') }}" alt="" width="64" height="64">
+    <span aria-hidden="true">PencilIn</span>
+  </div>
   <p class="lede">Enter the passcode to manage class events.</p>
 
   {% if error %}
