@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "assets" / "logo-source.jpg"
@@ -19,8 +19,22 @@ OUT = ROOT / "static" / "icons"
 # Regions of the source image (1408x768), measured from the picture:
 TILE = (454, 124, 954, 628)  # the white rounded app tile
 SYMBOL_ROWS = (182, 500)  # document + sync arrows
-WORDMARK_ROWS = (516, 573)  # the old "SyllabusSync" wordmark in the source image
+WORDMARK_ROWS = (516, 573)  # the old "SyllabusSync" wordmark (replaced, see below)
 WHITE = (255, 255, 255)
+
+# The app name. The source image still says "Syll" on the document tab and
+# "SyllabusSync" underneath; both are redrawn with this name.
+APP_NAME = "PencilIn"
+TAB_LABEL_BOX = (578, 199, 642, 235)  # where "Syll" sits on the document tab
+TAB_FILL_X = 650  # a column of plain tab colour just right of the label
+TAB_TEXT = (108, 121, 128)
+WORDMARK_TEXT = (40, 52, 60)
+# Semibold sans fonts to try, in order (Windows, macOS, Linux). Falls back to Pillow's.
+FONTS = [
+    "C:/Windows/Fonts/seguisb.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
 
 
 def ink_box(im: Image.Image, rows: tuple[int, int], pad: int) -> tuple[int, int, int, int]:
@@ -69,12 +83,53 @@ def rounded(img: Image.Image, radius_ratio: float = 0.225) -> Image.Image:
     return out
 
 
+def font(size: int) -> ImageFont.FreeTypeFont:
+    for path in FONTS:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default(size)
+
+
+def relabel_tab(src: Image.Image) -> Image.Image:
+    """Paint over "Syll" on the document tab and write APP_NAME there instead."""
+    img = src.copy()
+    px = img.load()
+    x0, y0, x1, y1 = TAB_LABEL_BOX
+    for y in range(y0, y1):
+        fill = px[TAB_FILL_X, y]
+        for x in range(x0, x1):
+            px[x, y] = fill
+    draw = ImageDraw.Draw(img)
+    f = font(30)
+    top = draw.textbbox((0, 0), APP_NAME, font=f)[1]
+    draw.text((x0 + 6, y0 + 2 - top), APP_NAME, font=f, fill=TAB_TEXT)
+    return img
+
+
+def make_lockup(symbol: Image.Image) -> Image.Image:
+    """The symbol with APP_NAME set underneath, on white."""
+    f = font(120)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    l, t, r, b = probe.textbbox((0, 0), APP_NAME, font=f)
+    sym_w = 520
+    sym = symbol.resize((sym_w, round(symbol.height * sym_w / symbol.width)), Image.LANCZOS)
+    gap, pad = 40, 30
+    w = max(sym.width, r - l) + pad * 2
+    h = sym.height + gap + (b - t) + pad * 2
+    canvas = Image.new("RGB", (w, h), WHITE)
+    canvas.paste(sym, ((w - sym.width) // 2, pad))
+    ImageDraw.Draw(canvas).text(
+        ((w - (r - l)) // 2 - l, pad + sym.height + gap - t), APP_NAME, font=f, fill=WORDMARK_TEXT
+    )
+    return canvas
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    src = Image.open(SRC).convert("RGB")
+    src = relabel_tab(Image.open(SRC).convert("RGB"))
 
     symbol = whiten(src.crop(ink_box(src, SYMBOL_ROWS, pad=6)))
-    lockup = whiten(src.crop((TILE[0] + 30, SYMBOL_ROWS[0] - 10, TILE[2] - 30, WORDMARK_ROWS[1] + 14)))
+    lockup = make_lockup(symbol)
 
     # App icons: the symbol on a white tile (the wordmark is unreadable at icon sizes,
     # and the device shows the app name under the icon anyway).
