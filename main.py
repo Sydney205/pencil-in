@@ -19,6 +19,7 @@ from fastapi import FastAPI, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from telegram import Update
+from telegram.error import InvalidToken
 
 import bot_state
 import config
@@ -94,18 +95,38 @@ async def _refuse_to_steal_webhook(tg) -> None:
     )
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    tg = None
-    if config.TELEGRAM_BOT_TOKEN:
-        tg = build_application()
+class BotStartupError(RuntimeError):
+    """The Telegram bot couldn't start; the message is safe to log (no token or secret)."""
+
+
+def _safe(exc: BaseException) -> str:
+    """Exception text with the bot token and webhook secret removed."""
+    text = f"{type(exc).__name__}: {exc}"
+    for secret_value in (config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_WEBHOOK_SECRET):
+        if secret_value:
+            text = text.replace(secret_value, "<hidden>")
+    return text
+
+
+async def _start_bot():
+    """Build and start the bot. Raises BotStartupError (safe message) if it can't start."""
+    if not config.RUN_POLLING and not config.WEBHOOK_SECRET_OK:
+        raise BotStartupError(
+            "TELEGRAM_WEBHOOK_SECRET may only contain letters, digits, _ and - (1-256 characters). "
+            "Remove spaces, quotes and symbols, then redeploy."
+        )
+    tg = build_application()
+    try:
         await tg.initialize()
+    except InvalidToken:
+        raise BotStartupError(
+            "Telegram rejected TELEGRAM_BOT_TOKEN. Copy it again from @BotFather (/mybots > API Token)."
+        ) from None
+    except Exception as exc:
+        raise BotStartupError(f"Couldn't connect to Telegram ({_safe(exc)}).") from None
+    try:
         if config.RUN_POLLING:
-            try:
-                await _refuse_to_steal_webhook(tg)
-            except Exception:
-                await tg.shutdown()
-                raise
+            await _refuse_to_steal_webhook(tg)
             # start_polling removes any existing webhook first.
             await tg.updater.start_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)
             log.info("Telegram bot running in POLLING mode.")
@@ -123,9 +144,29 @@ async def lifespan(app: FastAPI):
                 "or set RUN_POLLING=true for local testing."
             )
         await tg.start()
+    except WebhookInUseError:
+        await tg.shutdown()
+        raise  # deliberate local safety stop: the developer should see it
+    except Exception as exc:
+        await tg.shutdown()
+        raise BotStartupError(f"Couldn't start the Telegram bot ({_safe(exc)}).") from None
+    return tg
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    tg, tg_error = None, None
+    if config.TELEGRAM_BOT_TOKEN:
+        try:
+            tg = await _start_bot()
+        except BotStartupError as exc:
+            # The website and calendar keep working; /health reports the problem.
+            tg_error = str(exc)
+            log.error("Telegram bot disabled: %s", tg_error)
     else:
         log.warning("TELEGRAM_BOT_TOKEN not set: Telegram bot disabled (web UI still works).")
 
+    app.state.tg_error = tg_error
     app.state.tg = tg
     try:
         yield
@@ -151,7 +192,12 @@ async def health(request: Request):
     tg = request.app.state.tg
     return {
         "status": "ok",
-        "telegram": "disabled" if tg is None else ("polling" if config.RUN_POLLING else "webhook"),
+        "telegram": (
+            "error" if request.app.state.tg_error
+            else "disabled" if tg is None
+            else ("polling" if config.RUN_POLLING else "webhook")
+        ),
+        **({"telegram_error": request.app.state.tg_error} if request.app.state.tg_error else {}),
         "calendar_id_set": bool(config.CALENDAR_ID),
         "timezone": config.DEFAULT_TIMEZONE,
         "quiet_mode": bot_state.get_quiet_mode(),
@@ -166,6 +212,7 @@ PWA_PRECACHE_ASSETS = [
     "styles.css",
     "app.js",
     "icons/logo-mark.png",
+    "icons/logo-lockup.png",
     "icons/icon-192.png",
     "icons/favicon-32.png",
 ]

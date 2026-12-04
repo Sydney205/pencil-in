@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -15,6 +16,15 @@ def _bool(name: str, default: bool = False) -> bool:
     if value is None or value.strip() == "":
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _clean(name: str, default: str = "") -> str:
+    """Env value without surrounding whitespace or quotes. Hosting dashboards keep quotes
+    that people paste in ("abc" stays "abc" with the quotes), which breaks tokens."""
+    value = (os.getenv(name) or default).strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1].strip()
+    return value
 
 
 def _int_set(raw: str | None) -> set[int]:
@@ -38,9 +48,11 @@ TZ = ZoneInfo(DEFAULT_TIMEZONE)
 DEFAULT_DURATION_MINUTES = int(os.getenv("DEFAULT_DURATION_MINUTES", "60"))
 
 # --- Telegram ---
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_BOT_TOKEN = _clean("TELEGRAM_BOT_TOKEN")
 ADMIN_USER_IDS = _int_set(os.getenv("ADMIN_USER_IDS"))
-TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+TELEGRAM_WEBHOOK_SECRET = _clean("TELEGRAM_WEBHOOK_SECRET")
+# Telegram only accepts 1-256 characters from A-Z a-z 0-9 _ - for the webhook secret.
+WEBHOOK_SECRET_OK = bool(re.fullmatch(r"[A-Za-z0-9_-]{1,256}", TELEGRAM_WEBHOOK_SECRET or "x"))
 # Public base URL of the deployed app, e.g. https://pencil-in.onrender.com
 # When set (and not polling), the webhook is registered automatically on startup.
 PUBLIC_BASE_URL = (
