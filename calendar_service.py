@@ -28,8 +28,12 @@ log = logging.getLogger(__name__)
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 
-_service = None
-_service_lock = threading.Lock()
+# One Calendar client per thread. googleapiclient sends its requests through
+# httplib2, which is not thread-safe: two threads using one client at the same
+# moment can corrupt its SSL connection and crash the whole process with a
+# segmentation fault (exit code 139). Page loads, the bot and push
+# notifications all run on different threads, so each thread gets its own.
+_local = threading.local()
 
 
 class CalendarConfigError(RuntimeError):
@@ -96,16 +100,18 @@ def _load_credentials(scopes: list[str] = SCOPES) -> service_account.Credentials
 
 
 def get_service():
-    """Return a cached Calendar API client (built on first use)."""
-    global _service
-    if _service is None:
-        with _service_lock:
-            if _service is None:
-                if not config.CALENDAR_ID:
-                    raise CalendarConfigError("CALENDAR_ID is not set.")
-                creds = _load_credentials()
-                _service = build("calendar", "v3", credentials=creds, cache_discovery=False)
-    return _service
+    """Return this thread's Calendar API client (built on its first use there).
+
+    Never share the returned client with another thread; call get_service()
+    in the thread that makes the request.
+    """
+    service = getattr(_local, "service", None)
+    if service is None:
+        if not config.CALENDAR_ID:
+            raise CalendarConfigError("CALENDAR_ID is not set.")
+        service = build("calendar", "v3", credentials=_load_credentials(), cache_discovery=False)
+        _local.service = service
+    return service
 
 
 def _localize(dt: datetime) -> datetime:
@@ -212,6 +218,9 @@ MAX_LISTED_EVENTS = 1000
 
 _cache: tuple[float, list["CalendarEvent"]] | None = None
 _cache_lock = threading.Lock()
+# Only one thread reloads the events from Google at a time; the others wait for
+# its result instead of all calling Google at once when the cache runs out.
+_refresh_lock = threading.Lock()
 
 
 @dataclass
@@ -352,11 +361,25 @@ def list_calendar_events() -> list[CalendarEvent]:
 
     Blocking call; from async code wrap it in ``asyncio.to_thread``.
     """
-    global _cache
+    cached = _cached_events()
+    if cached is not None:
+        return cached
+    with _refresh_lock:
+        cached = _cached_events()  # another thread may have reloaded them while we waited
+        if cached is not None:
+            return cached
+        return _fetch_events()
+
+
+def _cached_events() -> list[CalendarEvent] | None:
     with _cache_lock:
         if _cache and time.monotonic() - _cache[0] < EVENTS_CACHE_SECONDS:
             return _cache[1]
+    return None
 
+
+def _fetch_events() -> list[CalendarEvent]:
+    global _cache
     service = get_service()
     events: list[CalendarEvent] = []
     page_token = None
