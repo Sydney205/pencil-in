@@ -69,7 +69,8 @@ def push(monkeypatch):
     monkeypatch.setattr(config, "PUSH_ENABLED", True)
     monkeypatch.setattr(config, "PUBLIC_BASE_URL", "https://pencil-in.example")
     service = FakeService()
-    monkeypatch.setattr(push_service, "_store", (service, "private-cal"))
+    monkeypatch.setattr(push_service, "_thread_service", lambda: service)
+    monkeypatch.setattr(push_service, "_store_cal_id", "private-cal")
     monkeypatch.setattr(push_service, "_subs", None)
     sub = {
         "endpoint": "https://push.example/send/abc123",
