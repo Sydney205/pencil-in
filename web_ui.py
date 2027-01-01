@@ -44,6 +44,9 @@ def asset_url(name: str) -> str:
 templates.env.globals["asset_url"] = asset_url
 
 VIEWS = ("month", "agenda")
+# How far from today the calendar can be browsed. The page's previous/next links
+# otherwise go on forever, and crawlers follow them one date at a time.
+MAX_YEARS_AWAY = 2
 MAX_CHIPS_PER_DAY = 3
 UPCOMING_COUNT = 4
 WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]  # Google Calendar's default week
@@ -159,6 +162,9 @@ def parse_view_args(view: str | None, date_str: str | None, label: str | None, t
         anchor = date.fromisoformat(date_str) if date_str else today
     except ValueError:
         anchor = today
+    earliest = date(today.year - MAX_YEARS_AWAY, 1, 1)
+    latest = date(today.year + MAX_YEARS_AWAY, 12, 31)
+    anchor = min(max(anchor, earliest), latest)
     label = label if label in LABELS else None
     return view, anchor, label
 

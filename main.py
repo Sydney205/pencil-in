@@ -219,6 +219,21 @@ PWA_PRECACHE_ASSETS = [
 ]
 
 
+ROBOTS_TXT = """User-agent: *
+Allow: /$
+Disallow: /*?
+Disallow: /admin
+Disallow: /api/
+Disallow: /events
+"""
+
+
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt():
+    """Keep crawlers on the front page instead of walking every date and label."""
+    return Response(ROBOTS_TXT, media_type="text/plain")
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 async def web_manifest():
     icons = [

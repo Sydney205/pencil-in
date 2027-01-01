@@ -35,7 +35,11 @@ MAX_ENDPOINT_LENGTH = 1000
 
 _lock = threading.Lock()
 _subs: dict[str, dict] | None = None  # endpoint -> {"endpoint", "keys": {"p256dh", "auth"}}
-_store = None  # (service, calendar_id)
+_store_cal_id: str | None = None  # the private subscriber calendar, found or created once
+_store_lock = threading.Lock()
+# One Calendar client per thread: googleapiclient's httplib2 transport is not
+# thread-safe, and sharing one client across threads can crash the process.
+_local = threading.local()
 
 
 def enabled() -> bool:
@@ -55,37 +59,55 @@ def _entry_id(endpoint: str) -> str:
     return "p" + hashlib.sha1(endpoint.encode("utf-8")).hexdigest()[:31]
 
 
-def _get_store():
-    """(service, calendar_id) for the private subscriber calendar, created on first use."""
-    global _store
-    if _store is None:
+def _thread_service():
+    """This thread's Calendar client for the subscriber store."""
+    service = getattr(_local, "service", None)
+    if service is None:
         from googleapiclient.discovery import build
 
         from calendar_service import _load_credentials
 
         service = build("calendar", "v3", credentials=_load_credentials(STORE_SCOPES), cache_discovery=False)
-        cal_id = config.PUSH_STORE_CALENDAR_ID
-        if not cal_id:
-            page_token = None
-            while not cal_id:
-                page = service.calendarList().list(pageToken=page_token, minAccessRole="owner").execute()
-                for item in page.get("items", []):
-                    if item.get("summary") == STORE_SUMMARY:
-                        cal_id = item["id"]
-                        break
-                page_token = page.get("nextPageToken")
-                if not page_token:
+        _local.service = service
+    return service
+
+
+def _get_store():
+    """(service, calendar_id) for the private subscriber calendar, created on first use.
+
+    The service belongs to the calling thread; don't hand it to another thread.
+    """
+    global _store_cal_id
+    service = _thread_service()
+    if _store_cal_id is None:
+        with _store_lock:
+            if _store_cal_id is None:
+                _store_cal_id = _find_or_create_store(service)
+    return service, _store_cal_id
+
+
+def _find_or_create_store(service) -> str:
+    cal_id = config.PUSH_STORE_CALENDAR_ID
+    if not cal_id:
+        page_token = None
+        while not cal_id:
+            page = service.calendarList().list(pageToken=page_token, minAccessRole="owner").execute()
+            for item in page.get("items", []):
+                if item.get("summary") == STORE_SUMMARY:
+                    cal_id = item["id"]
                     break
-        if not cal_id:
-            created = service.calendars().insert(body={
-                "summary": STORE_SUMMARY,
-                "description": "Internal: web push subscriptions for PencilIn. Not a schedule.",
-                "timeZone": config.DEFAULT_TIMEZONE,
-            }).execute()
-            cal_id = created["id"]
-            log.info("Created the private push-subscriber calendar")
-        _store = (service, cal_id)
-    return _store
+            page_token = page.get("nextPageToken")
+            if not page_token:
+                break
+    if not cal_id:
+        created = service.calendars().insert(body={
+            "summary": STORE_SUMMARY,
+            "description": "Internal: web push subscriptions for PencilIn. Not a schedule.",
+            "timeZone": config.DEFAULT_TIMEZONE,
+        }).execute()
+        cal_id = created["id"]
+        log.info("Created the private push-subscriber calendar")
+    return cal_id
 
 
 def _load() -> dict[str, dict]:
